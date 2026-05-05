@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IdeaFlow — Collaborative Brainstorming</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0f14;--bg2:#13161e;--bg3:#1a1e2a;
+  --surface:#1e2233;--surface2:#252b3d;
+  --border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.15);
+  --text:#e8eaf0;--text2:#9099b5;--text3:#5c6480;
+  --accent:#6c63ff;--accent2:#9b94ff;--accent-glow:rgba(108,99,255,0.2);
+  --teal:#2dd4bf;--amber:#f59e0b;--rose:#f43f5e;--green:#10b981;
+  --r:8px;--r2:14px;--r3:20px;
+}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;overflow-x:hidden}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--surface2);border-radius:3px}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.fade{animation:fadeUp .3s ease forwards}
+
+/* INPUTS & BUTTONS */
+input,textarea,select{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:10px 13px;color:var(--text);font-family:inherit;font-size:13px;outline:none;transition:border .2s,box-shadow .2s;resize:vertical}
+input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+input::placeholder,textarea::placeholder{color:var(--text3)}
+label{display:block;font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.6px;text-transform:uppercase;margin-bottom:6px}
+.fg{margin-bottom:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 18px;border-radius:var(--r);border:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:500;transition:all .2s}
+.btn-p{background:var(--accent);color:#fff}.btn-p:hover{background:var(--accent2);box-shadow:0 4px 16px var(--accent-glow)}
+.btn-g{background:transparent;color:var(--text2);border:1px solid var(--border)}.btn-g:hover{background:var(--surface);color:var(--text);border-color:var(--border2)}
+.btn-d{background:rgba(244,63,94,.1);color:var(--rose);border:1px solid rgba(244,63,94,.2)}.btn-d:hover{background:rgba(244,63,94,.2)}
+.btn-sm{padding:6px 13px;font-size:12px}
+.btn-w{width:100%}
+.err-box{background:rgba(244,63,94,.08);border:1px solid rgba(244,63,94,.25);border-radius:var(--r);padding:9px 13px;font-size:12px;color:#fb7185;margin-bottom:14px;display:none}
+.succ-box{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);border-radius:var(--r);padding:9px 13px;font-size:12px;color:#34d399;margin-bottom:14px;display:none}
+
+/* AUTH */
+#auth-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:16px;position:relative;overflow:hidden}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);pointer-events:none}
+.auth-card{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r3);padding:40px 36px;width:100%;max-width:430px;position:relative;z-index:1}
+.logo{font-size:24px;font-weight:700;color:#fff;margin-bottom:2px;letter-spacing:-.5px}
+.logo .accent{color:var(--accent2)}
+.tagline{color:var(--text3);font-size:12px;margin-bottom:28px}
+.auth-title{font-size:20px;font-weight:600;margin-bottom:4px}
+.auth-sub{color:var(--text2);font-size:12px;margin-bottom:22px}
+.divider{display:flex;align-items:center;gap:10px;color:var(--text3);font-size:12px;margin:14px 0}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.switch-link{text-align:center;font-size:12px;color:var(--text2);margin-top:16px}
+.switch-link a{color:var(--accent2);cursor:pointer;text-decoration:none}
+.switch-link a:hover{text-decoration:underline}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* APP LAYOUT */
+#app-wrap{display:none;height:100vh;flex-direction:column}
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:56px;flex-shrink:0;z-index:50}
+.t-logo{font-size:18px;font-weight:700;color:#fff;letter-spacing:-.3px}
+.t-logo .accent{color:var(--accent2)}
+.t-right{display:flex;align-items:center;gap:8px}
+.av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;color:#fff}
+.body-wrap{display:flex;flex:1;overflow:hidden}
+.sidebar{width:220px;background:var(--bg2);border-right:1px solid var(--border);padding:16px 0;flex-shrink:0;overflow-y:auto}
+.s-section{margin-bottom:20px}
+.s-label{font-size:10px;font-weight:600;color:var(--text3);letter-spacing:1px;text-transform:uppercase;padding:0 16px;margin-bottom:8px}
+.s-item{display:flex;align-items:center;gap:9px;padding:8px 16px;cursor:pointer;font-size:13px;color:var(--text2);transition:all .15s}
+.s-item:hover{background:var(--surface);color:var(--text)}
+.s-item.active{background:var(--accent-glow);color:var(--accent2);font-weight:500}
+.s-item svg{width:16px;height:16px;opacity:.7;flex-shrink:0}
+.s-item.active svg{opacity:1}
+.badge{background:var(--surface2);color:var(--text3);font-size:10px;padding:2px 7px;border-radius:20px;margin-left:auto}
+.main-content{flex:1;overflow-y:auto;padding:24px}
+.page{display:none}
+.page.active{display:block;animation:fadeUp .3s ease}
+
+/* PAGE HEADER */
+.ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;gap:12px;flex-wrap:wrap}
+.pt{font-size:22px;font-weight:700;letter-spacing:-.3px}
+.ps{color:var(--text2);font-size:12px;margin-top:3px}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:18px}
+.stat-v{font-size:26px;font-weight:700;margin-bottom:3px}
+.stat-l{font-size:11px;color:var(--text2)}
+
+/* BOARDS */
+.boards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.board-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:20px;cursor:pointer;transition:all .2s}
+.board-card:hover{border-color:var(--border2);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.b-accent{height:3px;border-radius:2px;margin-bottom:14px}
+.b-title{font-size:15px;font-weight:600;margin-bottom:5px}
+.b-desc{font-size:12px;color:var(--text2);margin-bottom:14px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.b-meta{display:flex;align-items:center;justify-content:space-between}
+.b-stat{font-size:11px;color:var(--text3)}
+.ms{display:flex}
+.ms .mav{width:20px;height:20px;border-radius:50%;border:2px solid var(--surface);font-size:8px;display:flex;align-items:center;justify-content:center;font-weight:700;margin-left:-5px;color:#fff}
+.ms .mav:first-child{margin-left:0}
+.board-new{border:1px dashed var(--border2)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:140px;color:var(--text3)!important;background:transparent!important;transform:none!important;box-shadow:none!important}
+.board-new:hover{color:var(--accent2)!important;border-color:var(--accent)!important;background:var(--accent-glow)!important}
+.plus-ic{width:32px;height:32px;border-radius:50%;border:2px dashed currentColor;display:flex;align-items:center;justify-content:center;font-size:18px}
+
+/* BOARD DETAIL */
+.bd-header{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:20px;margin-bottom:18px}
+.bd-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.back-btn{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:6px 13px;cursor:pointer;font-size:12px;color:var(--text2);font-family:inherit;white-space:nowrap;transition:all .2s}
+.back-btn:hover{background:var(--surface2);color:var(--text)}
+.cat-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.cat-tab{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid var(--border);color:var(--text2);transition:all .2s}
+.cat-tab:hover{border-color:var(--border2);color:var(--text)}
+.cat-tab.active{border-color:var(--accent2);color:var(--accent2);background:var(--accent-glow)}
+
+/* IDEAS */
+.ideas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.idea-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:16px;transition:all .2s}
+.idea-card:hover{border-color:var(--border2)}
+.idea-card.fin{border-color:rgba(16,185,129,.3);background:rgba(16,185,129,.03)}
+.cat-tag{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;padding:3px 8px;border-radius:20px;margin-bottom:9px}
+.cc1{color:#9b94ff;background:rgba(108,99,255,.12)}
+.cc2{color:#2dd4bf;background:rgba(45,212,191,.12)}
+.cc3{color:#f59e0b;background:rgba(245,158,11,.12)}
+.cc4{color:#f43f5e;background:rgba(244,63,94,.12)}
+.cc5{color:#10b981;background:rgba(16,185,129,.12)}
+.idea-title{font-size:14px;font-weight:600;margin-bottom:5px;line-height:1.4}
+.idea-desc{font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:12px}
+.idea-foot{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.vote-btn{display:flex;align-items:center;gap:5px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:5px 11px;cursor:pointer;font-size:12px;font-weight:500;font-family:inherit;color:var(--text);transition:all .2s}
+.vote-btn:hover{border-color:var(--accent);color:var(--accent2)}
+.vote-btn.voted{background:var(--accent-glow);border-color:var(--accent);color:var(--accent2)}
+.ia{display:flex;gap:5px}
+.ic-btn{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:5px 9px;cursor:pointer;font-size:11px;color:var(--text2);font-family:inherit;transition:all .2s}
+.ic-btn:hover{background:var(--surface2);color:var(--text);border-color:var(--border2)}
+.author-row{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text3);margin-bottom:9px}
+.fin-badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:600;color:var(--green);background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.2);border-radius:20px;padding:2px 8px}
+
+/* COMMENTS */
+.cw{margin-top:12px;border-top:1px solid var(--border);padding-top:11px;display:none}
+.comment{display:flex;gap:7px;margin-bottom:9px}
+.c-body{flex:1;background:var(--bg3);border-radius:var(--r);padding:7px 11px}
+.c-author{font-size:11px;font-weight:600;margin-bottom:2px}
+.c-text{font-size:12px;color:var(--text2)}
+.c-row{display:flex;gap:7px;margin-top:9px}
+.c-row input{flex:1;font-size:12px;padding:7px 11px}
+
+/* SEARCH / FILTER */
+.search-bar{display:flex;align-items:center;gap:9px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:9px 13px;margin-bottom:16px}
+.search-bar input{flex:1;background:none;border:none;color:var(--text);font-size:13px;outline:none;font-family:inherit;padding:0;width:auto}
+.search-bar input::placeholder{color:var(--text3)}
+.filter-row{display:flex;gap:7px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.fil-btn{background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:11px;cursor:pointer;color:var(--text2);font-family:inherit;transition:all .2s}
+.fil-btn:hover,.fil-btn.active{background:var(--surface2);color:var(--text);border-color:var(--border2)}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(5px);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r3);padding:32px;width:100%;max-width:460px;box-shadow:0 20px 60px rgba(0,0,0,.5);max-height:90vh;overflow-y:auto;animation:fadeUp .25s ease}
+.modal-lg{max-width:660px}
+.modal-title{font-size:18px;font-weight:600;margin-bottom:3px}
+.modal-sub{color:var(--text2);font-size:12px;margin-bottom:22px}
+.modal-foot{display:flex;justify-content:flex-end;gap:9px;margin-top:22px}
+.cat-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:5px}
+.cat-choice{border:1px solid var(--border);border-radius:var(--r);padding:8px 5px;cursor:pointer;text-align:center;font-size:10px;transition:all .2s;color:var(--text2)}
+.cat-choice:hover{border-color:var(--border2);color:var(--text)}
+.cat-choice.sel{border-width:2px;font-weight:600}
+.color-swatch{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .2s;flex-shrink:0;outline:none}
+.color-swatch.sel{outline:3px solid white;outline-offset:2px}
+
+/* PROFILE */
+.profile-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:24px;margin-bottom:16px}
+.profile-top{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.profile-av{width:56px;height:56px;border-radius:50%;font-size:20px;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;color:#fff}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* LEADERBOARD */
+.lb-row{display:flex;align-items:center;gap:12px;padding:13px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);margin-bottom:9px}
+.lb-info{flex:1}
+.lb-name{font-size:13px;font-weight:500}
+.lb-stats{font-size:11px;color:var(--text3)}
+.lb-pts{font-size:18px;font-weight:700;color:var(--accent2)}
+
+/* SETTINGS TOGGLE */
+.toggle-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)}
+.toggle-row:last-child{border-bottom:none}
+.toggle{position:relative;width:42px;height:22px;flex-shrink:0;display:inline-block}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.tslider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;border-radius:11px;transition:.2s;background:var(--surface2)}
+.toggle input:checked + .tslider{background:var(--accent)}
+.tslider:before{content:'';position:absolute;height:16px;width:16px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s}
+.toggle input:checked + .tslider:before{transform:translateX(20px)}
+
+/* DETAIL MODAL */
+.evo-item{display:flex;gap:9px;align-items:flex-start;margin-bottom:9px;font-size:12px}
+.evo-dot{width:7px;height:7px;border-radius:50%;margin-top:4px;flex-shrink:0;background:var(--accent)}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--r);padding:10px 16px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:9999;animation:fadeUp .3s ease;pointer-events:none}
+.toast.ok{border-color:rgba(16,185,129,.4);color:#34d399}
+.toast.er{border-color:rgba(244,63,94,.4);color:#fb7185}
+
+/* EMPTY STATE */
+.empty{color:var(--text3);padding:48px;text-align:center;grid-column:1/-1;font-size:13px}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .sidebar{display:none}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .info-grid{grid-template-columns:1fr}
+  .cat-grid{grid-template-columns:repeat(3,1fr)}
+  .two-col{grid-template-columns:1fr}
+  .ph{flex-direction:column}
+  .main-content{padding:16px}
+  .auth-card{padding:28px 20px}
+  .modal{padding:24px 18px}
+}
+@media(max-width:480px){
+  .boards-grid,.ideas-grid{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .topbar{padding:0 12px}
+  .t-right .hide-mobile{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ AUTH ═══ -->
+<div id="auth-wrap">
+  <div class="blob" style="width:350px;height:350px;background:rgba(108,99,255,.1);top:-80px;right:-60px"></div>
+  <div class="blob" style="width:280px;height:280px;background:rgba(45,212,191,.07);bottom:-50px;left:-50px"></div>
+
+  <!-- LOGIN -->
+  <div id="login-card" class="auth-card fade">
+    <div class="logo">Idea<span class="accent">Flow</span></div>
+    <div class="tagline">Where great ideas come together</div>
+    <div class="auth-title">Welcome back</div>
+    <div class="auth-sub">Sign in to your workspace</div>
+    <div id="login-err" class="err-box"></div>
+    <div class="fg">
+      <label>Email address</label>
+      <input type="email" id="l-email" placeholder="you@company.com" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="fg">
+      <label>Password</label>
+      <input type="password" id="l-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn btn-p btn-w" onclick="doLogin()">Sign in →</button>
+    <div class="divider">or</div>
+    <button class="btn btn-g btn-w" onclick="demoLogin()">🚀 Try demo account</button>
+    <div class="switch-link">Don't have an account? <a onclick="switchAuth('signup')">Create one free</a></div>
+  </div>
+
+  <!-- SIGNUP -->
+  <div id="signup-card" class="auth-card fade" style="display:none">
+    <div class="logo">Idea<span class="accent">Flow</span></div>
+    <div class="tagline">Start brainstorming smarter</div>
+    <div class="auth-title">Create your account</div>
+    <div class="auth-sub">Free forever for small teams</div>
+    <div id="signup-err" class="err-box"></div>
+    <div id="signup-ok" class="succ-box"></div>
+    <div class="two-col">
+      <div class="fg"><label>First name <span style="color:var(--rose)">*</span></label><input type="text" id="su-first" placeholder="Alex"></div>
+      <div class="fg"><label>Last name</label><input type="text" id="su-last" placeholder="Kim"></div>
+    </div>
+    <div class="fg"><label>Email address <span style="color:var(--rose)">*</span></label><input type="email" id="su-email" placeholder="you@company.com"></div>
+    <div class="fg"><label>Password <span style="color:var(--rose)">*</span> <span style="color:var(--text3);font-size:10px;text-transform:none;letter-spacing:0">(min 6 characters)</span></label><input type="password" id="su-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doSignup()"></div>
+    <div class="fg"><label>Team / Organization</label><input type="text" id="su-team" placeholder="Acme Inc."></div>
+    <button class="btn btn-p btn-w" id="signup-btn" onclick="doSignup()">Create account →</button>
+    <div class="switch-link">Already have an account? <a onclick="switchAuth('login')">Sign in</a></div>
+  </div>
+</div>
+
+<!-- ═══ APP ═══ -->
+<div id="app-wrap" style="display:none;height:100vh;flex-direction:column">
+  <div class="topbar">
+    <div class="t-logo">Idea<span class="accent">Flow</span></div>
+    <div class="t-right">
+      <button class="btn btn-g btn-sm hide-mobile" onclick="openModal('new-board-modal')">+ New Board</button>
+      <span id="t-name" style="font-size:12px;color:var(--text2)"></span>
+      <div class="av" id="t-av" onclick="nav('profile')" title="My Profile"></div>
+      <button class="btn btn-g btn-sm" onclick="doLogout()">Sign out</button>
+    </div>
+  </div>
+  <div class="body-wrap">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="s-section">
+        <div class="s-label">Navigation</div>
+        <div class="s-item" id="n-dashboard" onclick="nav('dashboard')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Dashboard
+        </div>
+        <div class="s-item" id="n-boards" onclick="nav('boards')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          All Boards <span class="badge" id="boards-badge">0</span>
+        </div>
+        <div class="s-item" id="n-my-ideas" onclick="nav('my-ideas')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+          My Ideas
+        </div>
+        <div class="s-item" id="n-leaderboard" onclick="nav('leaderboard')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Leaderboard
+        </div>
+      </div>
+      <div class="s-section">
+        <div class="s-label">Account</div>
+        <div class="s-item" id="n-profile" onclick="nav('profile')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Profile
+        </div>
+        <div class="s-item" id="n-settings" onclick="nav('settings')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Settings
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="main-content">
+
+      <!-- DASHBOARD -->
+      <div class="page" id="p-dashboard">
+        <div class="ph">
+          <div><div class="pt" id="d-greet">Good morning!</div><div class="ps">Here's what's happening in your workspace</div></div>
+          <button class="btn btn-p btn-sm" onclick="openModal('new-board-modal')">+ New Board</button>
+        </div>
+        <div class="stats-grid" id="d-stats"></div>
+        <div style="font-size:15px;font-weight:600;margin-bottom:14px">Recent Boards</div>
+        <div class="boards-grid" id="d-boards"></div>
+      </div>
+
+      <!-- ALL BOARDS -->
+      <div class="page" id="p-boards">
+        <div class="ph">
+          <div><div class="pt">All Boards</div><div class="ps">Manage your brainstorming sessions</div></div>
+          <button class="btn btn-p btn-sm" onclick="openModal('new-board-modal')">+ New Board</button>
+        </div>
+        <div class="search-bar">
+          <span style="color:var(--text3)">🔍</span>
+          <input type="text" placeholder="Search boards…" oninput="filterBoards(this.value)">
+        </div>
+        <div class="boards-grid" id="all-boards"></div>
+      </div>
+
+      <!-- BOARD DETAIL -->
+      <div class="page" id="p-board-detail">
+        <div class="bd-header">
+          <div class="bd-top">
+            <button class="back-btn" onclick="nav('boards')">← Back</button>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:20px;font-weight:700" id="bd-title"></div>
+              <div style="font-size:12px;color:var(--text2)" id="bd-desc"></div>
+            </div>
+            <div style="display:flex;gap:7px;flex-shrink:0">
+              <button class="btn btn-g btn-sm" onclick="exportBoard()">⬇ Export</button>
+              <button class="btn btn-p btn-sm" onclick="openModal('add-idea-modal')">+ Add Idea</button>
+            </div>
+          </div>
+          <div class="cat-tabs" id="bd-tabs"></div>
+        </div>
+        <div class="search-bar">
+          <span style="color:var(--text3)">🔍</span>
+          <input type="text" placeholder="Search ideas…" oninput="filterIdeas(this.value)">
+        </div>
+        <div class="filter-row">
+          <span style="font-size:11px;color:var(--text3)">Sort:</span>
+          <button class="fil-btn active" onclick="sortIdeas('votes',this)">Top Voted</button>
+          <button class="fil-btn" onclick="sortIdeas('newest',this)">Newest</button>
+          <button class="fil-btn" onclick="sortIdeas('oldest',this)">Oldest</button>
+          <button class="fil-btn" onclick="sortIdeas('comments',this)">Most Discussed</button>
+        </div>
+        <div class="ideas-grid" id="bd-ideas"></div>
+      </div>
+
+      <!-- MY IDEAS -->
+      <div class="page" id="p-my-ideas">
+        <div class="ph"><div><div class="pt">My Ideas</div><div class="ps">All ideas you've contributed</div></div></div>
+        <div class="ideas-grid" id="my-ideas-grid"></div>
+      </div>
+
+      <!-- LEADERBOARD -->
+      <div class="page" id="p-leaderboard">
+        <div class="ph"><div><div class="pt">Leaderboard</div><div class="ps">Top contributors across all boards</div></div></div>
+        <div id="lb-list"></div>
+      </div>
+
+      <!-- PROFILE -->
+      <div class="page" id="p-profile">
+        <div class="ph"><div class="pt">Profile</div></div>
+        <div class="profile-card">
+          <div class="profile-top">
+            <div class="profile-av" id="prof-av"></div>
+            <div>
+              <div style="font-size:18px;font-weight:600" id="prof-name"></div>
+              <div style="font-size:12px;color:var(--text2)" id="prof-email"></div>
+              <div style="font-size:11px;color:var(--text3);margin-top:3px" id="prof-team"></div>
+            </div>
+          </div>
+          <div class="info-grid" id="prof-stats"></div>
+        </div>
+        <div style="font-size:15px;font-weight:600;margin-bottom:14px">Edit Profile</div>
+        <div class="profile-card">
+          <div class="fg"><label>Display name</label><input type="text" id="edit-name" placeholder="Your name"></div>
+          <div class="fg"><label>Bio</label><textarea id="edit-bio" rows="3" placeholder="Tell your team about yourself…"></textarea></div>
+          <button class="btn btn-p" onclick="saveProfile()">Save changes</button>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="page" id="p-settings">
+        <div class="ph"><div class="pt">Settings</div></div>
+        <div class="profile-card">
+          <div style="font-size:15px;font-weight:600;margin-bottom:16px">Notification Preferences</div>
+          <div id="notif-wrap"></div>
+        </div>
+        <div class="profile-card" style="margin-top:14px">
+          <div style="font-size:15px;font-weight:600;margin-bottom:6px">Danger Zone</div>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:14px">These actions are irreversible</div>
+          <button class="btn btn-d btn-sm" onclick="clearMyData()">Clear my data</button>
+        </div>
+      </div>
+
+    </div><!-- /main-content -->
+  </div><!-- /body-wrap -->
+</div><!-- /app-wrap -->
+
+<!-- ═══ MODALS ═══ -->
+
+<!-- NEW BOARD -->
+<div class="overlay" id="new-board-modal" style="display:none" onclick="bgClose(event,'new-board-modal')">
+  <div class="modal">
+    <div class="modal-title">Create new board</div>
+    <div class="modal-sub">Set up a brainstorming space for your team</div>
+    <div class="fg"><label>Board name <span style="color:var(--rose)">*</span></label><input type="text" id="nb-name" placeholder="e.g. Q3 Product Roadmap" maxlength="60"></div>
+    <div class="fg"><label>Description</label><textarea id="nb-desc" rows="2" placeholder="What's this board about?"></textarea></div>
+    <div class="fg">
+      <label>Accent color</label>
+      <div style="display:flex;gap:9px;margin-top:6px" id="color-swatches"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-g" onclick="closeModal('new-board-modal')">Cancel</button>
+      <button class="btn btn-p" onclick="createBoard()">Create board</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD IDEA -->
+<div class="overlay" id="add-idea-modal" style="display:none" onclick="bgClose(event,'add-idea-modal')">
+  <div class="modal modal-lg">
+    <div class="modal-title">Add new idea</div>
+    <div class="modal-sub">Share your thinking with the team</div>
+    <div class="fg"><label>Title <span style="color:var(--rose)">*</span></label><input type="text" id="ai-title" placeholder="Give your idea a catchy name" maxlength="80"></div>
+    <div class="fg"><label>Description <span style="color:var(--rose)">*</span></label><textarea id="ai-desc" rows="4" placeholder="Explain your idea — what problem does it solve?"></textarea></div>
+    <div class="fg">
+      <label>Category</label>
+      <div class="cat-grid" id="cat-picker"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-g" onclick="closeModal('add-idea-modal')">Cancel</button>
+      <button class="btn btn-p" onclick="addIdea()">Submit idea</button>
+    </div>
+  </div>
+</div>
+
+<!-- IDEA DETAIL -->
+<div class="overlay" id="idea-detail-modal" style="display:none" onclick="bgClose(event,'idea-detail-modal')">
+  <div class="modal modal-lg">
+    <div id="idea-detail-body"></div>
+    <div class="modal-foot">
+      <button class="btn btn-g" onclick="closeModal('idea-detail-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SCRIPT ═══ -->
+<script>
+// ── DATA ──
+var CATS = [
+  {id:1,n:'Strategy',e:'🎯',c:'cc1'},
+  {id:2,n:'Product',e:'📦',c:'cc2'},
+  {id:3,n:'Design',e:'🎨',c:'cc3'},
+  {id:4,n:'Growth',e:'📈',c:'cc4'},
+  {id:5,n:'Tech',e:'⚙️',c:'cc5'}
+];
+var PALETTE = ['#6c63ff','#2dd4bf','#f59e0b','#f43f5e','#10b981','#3b82f6','#a855f7'];
+var UCOLORS = ['#6c63ff','#2dd4bf','#f59e0b','#f43f5e','#10b981','#3b82f6'];
+
+var S = {
+  users:[],
+  currentUser:null,
+  boards:[],
+  ideas:[],
+  currentBoard:null,
+  catFilter:'all',
+  sortMode:'votes',
+  selColor:PALETTE[0],
+  selCat:1,
+  ideaSearch:''
+};
+
+// ── UTILS ──
+function uid(){return 'id'+Date.now()+Math.random().toString(36).slice(2,7)}
+function now(){return Date.now()}
+function initials(n){return(n||'?').split(' ').map(function(w){return w[0]||''}).join('').toUpperCase().slice(0,2)||'?'}
+function ago(t){
+  var d=(now()-t)/1000;
+  if(d<60)return'just now';
+  if(d<3600)return Math.floor(d/60)+'m ago';
+  if(d<86400)return Math.floor(d/3600)+'h ago';
+  return new Date(t).toLocaleDateString();
+}
+function esc(s){
+  return String(s||'')
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+function randColor(){return UCOLORS[Math.floor(Math.random()*UCOLORS.length)]}
+function save(){
+  try{localStorage.setItem('ideaflow_v3',JSON.stringify(S))}catch(e){}
+}
+function load(){
+  try{
+    var r=localStorage.getItem('ideaflow_v3');
+    if(r){var p=JSON.parse(r);Object.assign(S,p)}
+  }catch(e){}
+}
+
+// ── SEED DATA ──
+function seedData(){
+  var u1={id:'demo',name:'Alex Johnson',email:'demo@ideaflow.io',pass:'demo123',team:'IdeaFlow Team',color:'#6c63ff',bio:'Product enthusiast & creative thinker',joined:now()-30*86400000};
+  var u2={id:'u2',name:'Sam Rivera',email:'sam@co.io',pass:'pass123',team:'IdeaFlow Team',color:'#2dd4bf',bio:'',joined:now()-20*86400000};
+  var u3={id:'u3',name:'Jordan Lee',email:'jordan@co.io',pass:'pass123',team:'IdeaFlow Team',color:'#f59e0b',bio:'',joined:now()-10*86400000};
+  S.users=[u1,u2,u3];
+  S.boards=[
+    {id:'b1',title:'Q3 Product Roadmap',desc:'Features and milestones for Q3',color:'#6c63ff',owner:'demo',members:['demo','u2','u3'],created:now()-15*86400000},
+    {id:'b2',title:'Marketing Campaign Ideas',desc:'Creative concepts for the fall launch',color:'#f59e0b',owner:'u2',members:['demo','u2'],created:now()-8*86400000},
+    {id:'b3',title:'Team Culture Initiatives',desc:'Ways to improve team morale',color:'#10b981',owner:'u3',members:['demo','u2','u3'],created:now()-3*86400000},
+  ];
+  S.ideas=[
+    {id:'i1',boardId:'b1',title:'AI-powered onboarding flow',desc:'Use ML to personalize onboarding based on user role and industry. Could increase activation by 40%.',cat:5,votes:['u2','u3'],comments:[{id:'c1',userId:'u2',text:'Love this! We could use GPT for recommendations.',ts:now()-3600000},{id:'c2',userId:'u3',text:'What would the timeline look like?',ts:now()-1800000}],author:'demo',created:now()-5*86400000,finalized:false,evolution:[{text:'Initial idea submitted',ts:now()-5*86400000},{text:'Scope refined to B2B users',ts:now()-3*86400000}]},
+    {id:'i2',boardId:'b1',title:'Mobile-first redesign',desc:'Rebuild the core workflow for mobile. 60% of our users are on mobile but the experience is subpar.',cat:3,votes:['demo','u2','u3'],comments:[{id:'c3',userId:'demo',text:'This is our #1 user complaint!',ts:now()-7200000}],author:'u2',created:now()-7*86400000,finalized:true,evolution:[{text:'Raised in user research',ts:now()-7*86400000},{text:'Finalized for Q3',ts:now()-86400000}]},
+    {id:'i3',boardId:'b1',title:'Public API launch',desc:'Open our API to third-party developers to build integrations.',cat:5,votes:['u3'],comments:[],author:'u3',created:now()-2*86400000,finalized:false,evolution:[{text:'Proposed by engineering',ts:now()-2*86400000}]},
+    {id:'i4',boardId:'b1',title:'In-app analytics dashboard',desc:'Give users insight into their usage patterns and team performance.',cat:2,votes:['demo'],comments:[{id:'c4',userId:'u2',text:'Users have been asking for months.',ts:now()-900000}],author:'demo',created:now()-86400000,finalized:false,evolution:[{text:'Inspired by competitor analysis',ts:now()-86400000}]},
+    {id:'i5',boardId:'b2',title:'Influencer partnership program',desc:'Partner with 50 micro-influencers in our target demographic.',cat:4,votes:['demo','u2'],comments:[],author:'u2',created:now()-6*86400000,finalized:false,evolution:[]},
+    {id:'i6',boardId:'b2',title:'Interactive product demo site',desc:'Build a fully interactive demo that prospects can explore without signing up.',cat:3,votes:['demo'],comments:[{id:'c5',userId:'demo',text:'This would reduce our sales cycle significantly.',ts:now()-3600000}],author:'demo',created:now()-4*86400000,finalized:true,evolution:[{text:'Approved by marketing',ts:now()-86400000}]},
+    {id:'i7',boardId:'b3',title:'Monthly team hackathon',desc:'One day per month for experimental projects and cross-team collaboration.',cat:1,votes:['demo','u2','u3'],comments:[{id:'c6',userId:'u3',text:'YES. Other companies report huge morale boosts!',ts:now()-7200000}],author:'u3',created:now()-2*86400000,finalized:false,evolution:[]},
+    {id:'i8',boardId:'b3',title:'Peer recognition system',desc:'A platform for team members to publicly recognize each other\'s contributions.',cat:1,votes:['demo','u2'],comments:[],author:'u2',created:now()-86400000,finalized:false,evolution:[]},
+  ];
+}
+
+// ── AUTH ──
+function switchAuth(to){
+  document.getElementById('login-card').style.display = to==='login'?'block':'none';
+  document.getElementById('signup-card').style.display = to==='signup'?'block':'none';
+  hideErr('login-err'); hideErr('signup-err'); hideErr('signup-ok');
+}
+
+function showErr(id,msg){
+  var el=document.getElementById(id);
+  if(!el)return;
+  el.textContent=msg;
+  el.style.display='block';
+}
+function hideErr(id){
+  var el=document.getElementById(id);
+  if(el)el.style.display='none';
+}
+
+function doLogin(){
+  hideErr('login-err');
+  var email=document.getElementById('l-email').value.trim().toLowerCase();
+  var pass=document.getElementById('l-pass').value;
+  if(!email||!pass){showErr('login-err','Please enter your email and password.');return}
+  var user=null;
+  for(var i=0;i<S.users.length;i++){
+    if(S.users[i].email.toLowerCase()===email && S.users[i].pass===pass){user=S.users[i];break}
+  }
+  if(!user){showErr('login-err','Incorrect email or password. Demo: demo@ideaflow.io / demo123');return}
+  loginUser(user);
+}
+
+function demoLogin(){
+  var user=null;
+  for(var i=0;i<S.users.length;i++){if(S.users[i].id==='demo'){user=S.users[i];break}}
+  if(user){loginUser(user)}
+  else{showErr('login-err','Demo account not found.')}
+}
+
+function doSignup(){
+  hideErr('signup-err');
+  hideErr('signup-ok');
+
+  var first=document.getElementById('su-first').value.trim();
+  var last=document.getElementById('su-last').value.trim();
+  var email=document.getElementById('su-email').value.trim().toLowerCase();
+  var pass=document.getElementById('su-pass').value;
+  var team=document.getElementById('su-team').value.trim();
+
+  // Validation
+  if(!first){showErr('signup-err','First name is required.');return}
+  if(!email){showErr('signup-err','Email address is required.');return}
+  var emailRegex=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if(!emailRegex.test(email)){showErr('signup-err','Please enter a valid email address.');return}
+  if(!pass){showErr('signup-err','Password is required.');return}
+  if(pass.length<6){showErr('signup-err','Password must be at least 6 characters long.');return}
+
+  // Check duplicate
+  for(var i=0;i<S.users.length;i++){
+    if(S.users[i].email.toLowerCase()===email){
+      showErr('signup-err','This email is already registered. Try signing in instead.');
+      return;
+    }
+  }
+
+  // Create user
+  var fullName=first+(last?' '+last:'');
+  var user={
+    id:uid(),
+    name:fullName,
+    email:email,
+    pass:pass,
+    team:team||'',
+    color:randColor(),
+    bio:'',
+    joined:now()
+  };
+  S.users.push(user);
+  save();
+
+  // Show success briefly then log in
+  showErr('signup-ok','Account created! Logging you in…');
+  document.getElementById('signup-ok').style.display='block';
+  setTimeout(function(){loginUser(user)},800);
+}
+
+function loginUser(user){
+  S.currentUser=user;
+  save();
+  document.getElementById('auth-wrap').style.display='none';
+  var app=document.getElementById('app-wrap');
+  app.style.display='flex';
+  document.getElementById('t-name').textContent=user.name.split(' ')[0];
+  var av=document.getElementById('t-av');
+  av.textContent=initials(user.name);
+  av.style.background=user.color;
+  buildColorSwatches();
+  nav('dashboard');
+}
+
+function doLogout(){
+  S.currentUser=null;
+  save();
+  document.getElementById('app-wrap').style.display='none';
+  document.getElementById('auth-wrap').style.display='flex';
+  switchAuth('login');
+  document.getElementById('l-email').value='';
+  document.getElementById('l-pass').value='';
+}
+
+// ── NAVIGATION ──
+function nav(page){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});
+  document.querySelectorAll('.s-item').forEach(function(s){s.classList.remove('active')});
+  var pg=document.getElementById('p-'+page);
+  var ni=document.getElementById('n-'+page);
+  if(pg)pg.classList.add('active');
+  if(ni)ni.classList.add('active');
+  document.getElementById('boards-badge').textContent=S.boards.length;
+  var map={dashboard:renderDashboard,boards:renderBoards,'my-ideas':renderMyIdeas,leaderboard:renderLeaderboard,profile:renderProfile,settings:renderSettings};
+  if(map[page])map[page]();
+}
+
+function openBoard(id){
+  S.currentBoard=id;S.catFilter='all';S.sortMode='votes';S.ideaSearch='';
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});
+  document.querySelectorAll('.s-item').forEach(function(s){s.classList.remove('active')});
+  document.getElementById('p-board-detail').classList.add('active');
+  document.getElementById('n-boards').classList.add('active');
+  renderBoardDetail();
+}
+
+// ── RENDER HELPERS ──
+function boardCardHTML(b){
+  var ideas=S.ideas.filter(function(i){return i.boardId===b.id});
+  var avatars='';
+  var members=b.members||[];
+  for(var i=0;i<Math.min(members.length,4);i++){
+    var u=null;
+    for(var j=0;j<S.users.length;j++){if(S.users[j].id===members[i]){u=S.users[j];break}}
+    if(u)avatars+='<div class="mav" style="background:'+u.color+'">'+initials(u.name)+'</div>';
+  }
+  return '<div class="board-card" onclick="openBoard(\''+b.id+'\')">'
+    +'<div class="b-accent" style="background:'+b.color+'"></div>'
+    +'<div class="b-title">'+esc(b.title)+'</div>'
+    +'<div class="b-desc">'+esc(b.desc||'No description')+'</div>'
+    +'<div class="b-meta">'
+    +'<div class="b-stat">'+ideas.length+' idea'+(ideas.length!==1?'s':'')+' &middot; '+ideas.filter(function(i){return i.finalized}).length+' done</div>'
+    +'<div class="ms">'+avatars+'</div>'
+    +'</div></div>';
+}
+
+// ── DASHBOARD ──
+function renderDashboard(){
+  var u=S.currentUser;
+  var h=new Date().getHours();
+  var greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  document.getElementById('d-greet').textContent=greet+', '+u.name.split(' ')[0]+'! 👋';
+  var myI=S.ideas.filter(function(i){return i.author===u.id});
+  var tvotes=myI.reduce(function(s,i){return s+i.votes.length},0);
+  document.getElementById('d-stats').innerHTML=
+    '<div class="stat-card"><div class="stat-v" style="color:var(--accent2)">'+S.boards.length+'</div><div class="stat-l">Boards</div></div>'
+    +'<div class="stat-card"><div class="stat-v" style="color:var(--teal)">'+S.ideas.length+'</div><div class="stat-l">Total Ideas</div></div>'
+    +'<div class="stat-card"><div class="stat-v" style="color:var(--amber)">'+tvotes+'</div><div class="stat-l">Votes Received</div></div>'
+    +'<div class="stat-card"><div class="stat-v" style="color:var(--green)">'+S.ideas.filter(function(i){return i.finalized}).length+'</div><div class="stat-l">Finalized</div></div>';
+  var recent=[].concat(S.boards).sort(function(a,b){return b.created-a.created}).slice(0,6);
+  document.getElementById('d-boards').innerHTML=recent.map(boardCardHTML).join('')
+    +'<div class="board-card board-new" onclick="openModal(\'new-board-modal\')">'
+    +'<div class="plus-ic">+</div><div style="font-size:12px;font-weight:500">New Board</div></div>';
+}
+
+// ── ALL BOARDS ──
+function renderBoards(){
+  document.getElementById('all-boards').innerHTML=S.boards.map(boardCardHTML).join('')
+    +'<div class="board-card board-new" onclick="openModal(\'new-board-modal\')">'
+    +'<div class="plus-ic">+</div><div style="font-size:12px;font-weight:500">New Board</div></div>';
+}
+
+function filterBoards(q){
+  var f=S.boards.filter(function(b){return b.title.toLowerCase().includes(q.toLowerCase())||b.desc.toLowerCase().includes(q.toLowerCase())});
+  document.getElementById('all-boards').innerHTML=f.map(boardCardHTML).join('');
+}
+
+// ── BOARD DETAIL ──
+function renderBoardDetail(){
+  var b=null;
+  for(var i=0;i<S.boards.length;i++){if(S.boards[i].id===S.currentBoard){b=S.boards[i];break}}
+  if(!b)return;
+  document.getElementById('bd-title').textContent=b.title;
+  document.getElementById('bd-desc').textContent=b.desc||'';
+  var allI=S.ideas.filter(function(i){return i.boardId===b.id});
+  var tabs=[{id:'all',label:'All',count:allI.length}];
+  for(var c=0;c<CATS.length;c++){
+    var cat=CATS[c];
+    tabs.push({id:String(cat.id),label:cat.e+' '+cat.n,count:allI.filter(function(i){return i.cat===cat.id}).length});
+  }
+  document.getElementById('bd-tabs').innerHTML=tabs.map(function(t){
+    var isActive=S.catFilter===t.id;
+    return '<div class="cat-tab'+(isActive?' active':'')+'" onclick="setCatFilter(\''+t.id+'\')">'
+      +esc(t.label)+' <span style="opacity:.6">'+t.count+'</span></div>';
+  }).join('');
+  renderIdeas();
+}
+
+function setCatFilter(f){S.catFilter=f;renderBoardDetail()}
+
+function sortIdeas(mode,btn){
+  S.sortMode=mode;
+  document.querySelectorAll('.fil-btn').forEach(function(b){b.classList.remove('active')});
+  btn.classList.add('active');
+  renderIdeas();
+}
+
+function filterIdeas(q){S.ideaSearch=q;renderIdeas()}
+
+function renderIdeas(){
+  var b=null;
+  for(var i=0;i<S.boards.length;i++){if(S.boards[i].id===S.currentBoard){b=S.boards[i];break}}
+  if(!b)return;
+  var list=S.ideas.filter(function(i){return i.boardId===b.id});
+  if(S.catFilter!=='all')list=list.filter(function(i){return i.cat===parseInt(S.catFilter)});
+  if(S.ideaSearch)list=list.filter(function(i){
+    return i.title.toLowerCase().includes(S.ideaSearch.toLowerCase())||i.desc.toLowerCase().includes(S.ideaSearch.toLowerCase())
+  });
+  if(S.sortMode==='votes')list.sort(function(a,b){return b.votes.length-a.votes.length});
+  if(S.sortMode==='newest')list.sort(function(a,b){return b.created-a.created});
+  if(S.sortMode==='oldest')list.sort(function(a,b){return a.created-b.created});
+  if(S.sortMode==='comments')list.sort(function(a,b){return b.comments.length-a.comments.length});
+  document.getElementById('bd-ideas').innerHTML=list.length
+    ?list.map(ideaCardHTML).join('')
+    :'<div class="empty">No ideas yet — be the first to add one!</div>';
+}
+
+function ideaCardHTML(idea){
+  var u=S.currentUser;
+  var cat=CATS[0];
+  for(var i=0;i<CATS.length;i++){if(CATS[i].id===idea.cat){cat=CATS[i];break}}
+  var author=null;
+  for(var i=0;i<S.users.length;i++){if(S.users[i].id===idea.author){author=S.users[i];break}}
+  var voted=idea.votes.indexOf(u.id)>=0;
+  var isOwner=idea.author===u.id;
+  var comments=idea.comments.map(function(c){
+    var cu=null;
+    for(var i=0;i<S.users.length;i++){if(S.users[i].id===c.userId){cu=S.users[i];break}}
+    return '<div class="comment">'
+      +'<div class="av" style="background:'+(cu?cu.color:'#666')+';width:22px;height:22px;font-size:8px;border-radius:50%;flex-shrink:0">'+initials(cu?cu.name:'?')+'</div>'
+      +'<div class="c-body"><div class="c-author">'+esc(cu?cu.name:'Unknown')+' <span style="color:var(--text3);font-weight:400">'+ago(c.ts)+'</span></div>'
+      +'<div class="c-text">'+esc(c.text)+'</div></div></div>';
+  }).join('');
+  return '<div class="idea-card'+(idea.finalized?' fin':'')+'" id="idea-'+idea.id+'">'
+    +'<div style="display:flex;justify-content:space-between;align-items:flex-start">'
+    +'<span class="cat-tag '+cat.c+'">'+cat.e+' '+cat.n+'</span>'
+    +(idea.finalized?'<span class="fin-badge">✓ Done</span>':'')
+    +'</div>'
+    +'<div class="idea-title">'+esc(idea.title)+'</div>'
+    +'<div class="author-row">'
+    +'<div class="av" style="background:'+(author?author.color:'#666')+';width:18px;height:18px;font-size:8px">'+initials(author?author.name:'?')+'</div>'
+    +esc(author?author.name:'Unknown')+' &middot; '+ago(idea.created)
+    +'</div>'
+    +'<div class="idea-desc">'+esc(idea.desc)+'</div>'
+    +'<div style="font-size:10px;color:var(--text3);margin-bottom:11px">'+idea.evolution.length+' revision'+(idea.evolution.length!==1?'s':'')+' &middot; '+idea.comments.length+' comment'+(idea.comments.length!==1?'s':'')+'</div>'
+    +'<div class="idea-foot">'
+    +'<button class="vote-btn'+(voted?' voted':'')+'" onclick="toggleVote(\''+idea.id+'\')">↑ '+idea.votes.length+'</button>'
+    +'<div class="ia">'
+    +'<button class="ic-btn" onclick="toggleComments(\''+idea.id+'\')">💬</button>'
+    +'<button class="ic-btn" onclick="showIdeaDetail(\''+idea.id+'\')">📋</button>'
+    +(isOwner?'<button class="ic-btn" onclick="toggleFin(\''+idea.id+'\')" title="'+(idea.finalized?'Reopen':'Finalize')+'">'+(idea.finalized?'↩':'✓')+'</button>':'')
+    +(isOwner?'<button class="ic-btn" onclick="delIdea(\''+idea.id+'\')" style="color:var(--rose)">🗑</button>':'')
+    +'</div></div>'
+    +'<div class="cw" id="cw-'+idea.id+'">'
+    +comments
+    +'<div class="c-row"><input type="text" placeholder="Add a comment…" id="ci-'+idea.id+'" onkeydown="if(event.key===\'Enter\')addComment(\''+idea.id+'\')">'
+    +'<button class="btn btn-g btn-sm" onclick="addComment(\''+idea.id+'\')">Send</button></div>'
+    +'</div></div>';
+}
+
+function toggleVote(id){
+  var idea=null;
+  for(var i=0;i<S.ideas.length;i++){if(S.ideas[i].id===id){idea=S.ideas[i];break}}
+  if(!idea)return;
+  var uid2=S.currentUser.id;
+  var idx=idea.votes.indexOf(uid2);
+  if(idx>=0){idea.votes.splice(idx,1)}
+  else{idea.votes.push(uid2);toast('Vote recorded! ↑','ok')}
+  save();renderIdeas();
+}
+
+function toggleComments(id){
+  var el=document.getElementById('cw-'+id);
+  if(el)el.style.display=el.style.display==='block'?'none':'block';
+}
+
+function addComment(id){
+  var inp=document.getElementById('ci-'+id);
+  var text=inp?inp.value.trim():'';
+  if(!text)return;
+  var idea=null;
+  for(var i=0;i<S.ideas.length;i++){if(S.ideas[i].id===id){idea=S.ideas[i];break}}
+  if(!idea)return;
+  idea.comments.push({id:uid(),userId:S.currentUser.id,text:text,ts:now()});
+  save();renderIdeas();
+  setTimeout(function(){var el=document.getElementById('cw-'+id);if(el)el.style.display='block'},50);
+  toast('Comment added','ok');
+}
+
+function toggleFin(id){
+  var idea=null;
+  for(var i=0;i<S.ideas.length;i++){if(S.ideas[i].id===id){idea=S.ideas[i];break}}
+  if(!idea)return;
+  idea.finalized=!idea.finalized;
+  idea.evolution.push({text:idea.finalized?'Marked as finalized':'Reopened for discussion',ts:now()});
+  save();renderIdeas();
+  toast(idea.finalized?'✓ Idea finalized!':'↩ Idea reopened','ok');
+}
+
+function delIdea(id){
+  if(!confirm('Delete this idea? This cannot be undone.'))return;
+  S.ideas=S.ideas.filter(function(i){return i.id!==id});
+  save();renderIdeas();toast('Idea deleted','ok');
+}
+
+function showIdeaDetail(id){
+  var idea=null;
+  for(var i=0;i<S.ideas.length;i++){if(S.ideas[i].id===id){idea=S.ideas[i];break}}
+  if(!idea)return;
+  var cat=CATS[0];
+  for(var i=0;i<CATS.length;i++){if(CATS[i].id===idea.cat){cat=CATS[i];break}}
+  var author=null;
+  for(var i=0;i<S.users.length;i++){if(S.users[i].id===idea.author){author=S.users[i];break}}
+  var evo=idea.evolution.map(function(e){
+    return '<div class="evo-item"><div class="evo-dot"></div><div><div style="font-size:12px">'+esc(e.text)+'</div><div style="font-size:11px;color:var(--text3)">'+ago(e.ts)+'</div></div></div>';
+  }).join('')||'<div style="font-size:12px;color:var(--text3)">No history yet</div>';
+  var comms=idea.comments.map(function(c){
+    var cu=null;
+    for(var i=0;i<S.users.length;i++){if(S.users[i].id===c.userId){cu=S.users[i];break}}
+    return '<div class="comment"><div class="av" style="background:'+(cu?cu.color:'#666')+';width:26px;height:26px;font-size:9px;border-radius:50%;flex-shrink:0">'+initials(cu?cu.name:'?')+'</div><div class="c-body"><div class="c-author">'+esc(cu?cu.name:'?')+' <span style="color:var(--text3);font-weight:400">'+ago(c.ts)+'</span></div><div class="c-text">'+esc(c.text)+'</div></div></div>';
+  }).join('')||'<div style="font-size:12px;color:var(--text3)">No comments yet</div>';
+  document.getElementById('idea-detail-body').innerHTML=
+    '<div style="font-size:18px;font-weight:600;margin-bottom:8px">'+esc(idea.title)+'</div>'
+    +'<div style="display:flex;gap:8px;align-items:center;margin-bottom:14px">'
+    +'<span class="cat-tag '+cat.c+'">'+cat.e+' '+cat.n+'</span>'
+    +(idea.finalized?'<span class="fin-badge">✓ Done</span>':'')
+    +'</div>'
+    +'<div style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:18px">'+esc(idea.desc)+'</div>'
+    +'<div style="display:flex;gap:16px;font-size:11px;color:var(--text3);margin-bottom:18px">'
+    +'<span>👤 '+esc(author?author.name:'?')+'</span><span>↑ '+idea.votes.length+' votes</span><span>💬 '+idea.comments.length+'</span><span>📅 '+new Date(idea.created).toLocaleDateString()+'</span></div>'
+    +'<div style="font-size:14px;font-weight:600;margin-bottom:10px">Evolution history</div>'+evo
+    +'<div style="font-size:14px;font-weight:600;margin:16px 0 10px">Comments ('+idea.comments.length+')</div>'+comms;
+  openModal('idea-detail-modal');
+}
+
+// ── MY IDEAS ──
+function renderMyIdeas(){
+  var uid2=S.currentUser.id;
+  var list=S.ideas.filter(function(i){return i.author===uid2});
+  if(!list.length){document.getElementById('my-ideas-grid').innerHTML='<div class="empty">No ideas yet — add one to a board!</div>';return}
+  document.getElementById('my-ideas-grid').innerHTML=list.map(function(idea){
+    var b=null;
+    for(var i=0;i<S.boards.length;i++){if(S.boards[i].id===idea.boardId){b=S.boards[i];break}}
+    var cat=CATS[0];
+    for(var i=0;i<CATS.length;i++){if(CATS[i].id===idea.cat){cat=CATS[i];break}}
+    return '<div class="idea-card'+(idea.finalized?' fin':'')+'">'
+      +'<div style="display:flex;justify-content:space-between;margin-bottom:9px">'
+      +'<span class="cat-tag '+cat.c+'">'+cat.e+' '+cat.n+'</span>'
+      +'<span onclick="openBoard(\''+idea.boardId+'\')" style="font-size:10px;color:var(--text3);background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:2px 8px;cursor:pointer">'+esc(b?b.title:'?')+'</span>'
+      +'</div>'
+      +'<div class="idea-title">'+esc(idea.title)+'</div>'
+      +'<div class="idea-desc">'+esc(idea.desc)+'</div>'
+      +'<div class="idea-foot">'
+      +'<span style="font-size:11px;color:var(--text2)">↑ '+idea.votes.length+' &middot; 💬 '+idea.comments.length+'</span>'
+      +(idea.finalized?'<span class="fin-badge">✓ Done</span>':'')
+      +'</div></div>';
+  }).join('');
+}
+
+// ── LEADERBOARD ──
+function renderLeaderboard(){
+  var scores=S.users.map(function(u){
+    var ideas=S.ideas.filter(function(i){return i.author===u.id});
+    var votes=ideas.reduce(function(s,i){return s+i.votes.length},0);
+    var comments=S.ideas.reduce(function(s,i){return s+i.comments.filter(function(c){return c.userId===u.id}).length},0);
+    return{u:u,ideas:ideas.length,votes:votes,comments:comments,score:votes*3+ideas.length*2+comments};
+  }).sort(function(a,b){return b.score-a.score});
+  var medals=['🥇','🥈','🥉'];
+  document.getElementById('lb-list').innerHTML=scores.map(function(s,i){
+    var isMe=s.u.id===S.currentUser.id;
+    return '<div class="lb-row">'
+      +'<div style="font-size:20px;min-width:26px;text-align:center">'+(medals[i]||i+1)+'</div>'
+      +'<div class="av" style="background:'+s.u.color+';width:36px;height:36px;border-radius:50%">'+initials(s.u.name)+'</div>'
+      +'<div class="lb-info">'
+      +'<div class="lb-name">'+esc(s.u.name)+(isMe?' <span style="font-size:10px;color:var(--accent2)">(you)</span>':'')+'</div>'
+      +'<div class="lb-stats">'+s.ideas+' ideas &middot; '+s.votes+' votes received &middot; '+s.comments+' comments</div>'
+      +'</div>'
+      +'<div class="lb-pts">'+s.score+' pts</div>'
+      +'</div>';
+  }).join('');
+}
+
+// ── PROFILE ──
+function renderProfile(){
+  var u=S.currentUser;
+  var av=document.getElementById('prof-av');
+  av.textContent=initials(u.name);
+  av.style.background=u.color;
+  document.getElementById('prof-name').textContent=u.name;
+  document.getElementById('prof-email').textContent=u.email;
+  document.getElementById('prof-team').textContent=u.team?'🏢 '+u.team:'';
+  document.getElementById('edit-name').value=u.name;
+  document.getElementById('edit-bio').value=u.bio||'';
+  var myI=S.ideas.filter(function(i){return i.author===u.id});
+  var votes=myI.reduce(function(s,i){return s+i.votes.length},0);
+  var days=Math.round((now()-u.joined)/86400000);
+  document.getElementById('prof-stats').innerHTML=
+    '<div class="stat-card"><div class="stat-v" style="color:var(--accent2)">'+myI.length+'</div><div class="stat-l">Ideas submitted</div></div>'
+    +'<div class="stat-card"><div class="stat-v" style="color:var(--amber)">'+votes+'</div><div class="stat-l">Votes received</div></div>'
+    +'<div class="stat-card"><div class="stat-v" style="color:var(--green)">'+myI.filter(function(i){return i.finalized}).length+'</div><div class="stat-l">Finalized ideas</div></div>'
+    +'<div class="stat-card"><div class="stat-v" style="color:var(--teal)">'+days+'d</div><div class="stat-l">Days active</div></div>';
+}
+
+function saveProfile(){
+  var name=document.getElementById('edit-name').value.trim();
+  if(!name){toast('Name cannot be empty','er');return}
+  S.currentUser.name=name;
+  S.currentUser.bio=document.getElementById('edit-bio').value.trim();
+  for(var i=0;i<S.users.length;i++){
+    if(S.users[i].id===S.currentUser.id){S.users[i]=S.currentUser;break}
+  }
+  save();
+  document.getElementById('t-name').textContent=name.split(' ')[0];
+  document.getElementById('t-av').textContent=initials(name);
+  renderProfile();toast('Profile saved!','ok');
+}
+
+// ── SETTINGS ──
+function renderSettings(){
+  var items=[
+    {k:'notif_vote',l:'Votes on my ideas',d:'When someone upvotes your idea'},
+    {k:'notif_comment',l:'New comments',d:'When someone comments on your ideas'},
+    {k:'notif_finalize',l:'Idea finalization',d:'When an idea gets finalized'},
+    {k:'notif_board',l:'Board activity',d:'Updates on boards you\'re a member of'},
+  ];
+  var prefs={};
+  try{prefs=JSON.parse(localStorage.getItem('if_prefs')||'{}')}catch(e){}
+  document.getElementById('notif-wrap').innerHTML=items.map(function(item){
+    var checked=prefs[item.k]!==false;
+    return '<div class="toggle-row">'
+      +'<div><div style="font-size:13px;font-weight:500">'+item.l+'</div><div style="font-size:11px;color:var(--text2)">'+item.d+'</div></div>'
+      +'<label class="toggle"><input type="checkbox"'+(checked?' checked':'')
+      +' onchange="savePref(\''+item.k+'\',this.checked)"><span class="tslider"></span></label>'
+      +'</div>';
+  }).join('');
+}
+
+function savePref(k,v){
+  var prefs={};
+  try{prefs=JSON.parse(localStorage.getItem('if_prefs')||'{}')}catch(e){}
+  prefs[k]=v;
+  localStorage.setItem('if_prefs',JSON.stringify(prefs));
+  toast('Saved','ok');
+}
+
+function clearMyData(){
+  if(!confirm('Delete all your ideas, votes, and comments? This cannot be undone.'))return;
+  var uid2=S.currentUser.id;
+  S.ideas=S.ideas.filter(function(i){return i.author!==uid2});
+  S.ideas.forEach(function(i){
+    i.comments=i.comments.filter(function(c){return c.userId!==uid2});
+    i.votes=i.votes.filter(function(v){return v!==uid2});
+  });
+  save();toast('Your data has been cleared','ok');
+}
+
+// ── MODALS ──
+function openModal(id){
+  if(id==='add-idea-modal')buildCatPicker();
+  document.getElementById(id).style.display='flex';
+}
+function closeModal(id){document.getElementById(id).style.display='none'}
+function bgClose(e,id){if(e.target===document.getElementById(id))closeModal(id)}
+
+function buildColorSwatches(){
+  document.getElementById('color-swatches').innerHTML=PALETTE.map(function(c){
+    return '<div class="color-swatch'+(S.selColor===c?' sel':'')+'" data-c="'+c+'" style="background:'+c+'" title="'+c+'" onclick="pickColor(\''+c+'\',this)"></div>';
+  }).join('');
+}
+
+function pickColor(c,el){
+  S.selColor=c;
+  document.querySelectorAll('.color-swatch').forEach(function(s){s.classList.remove('sel')});
+  el.classList.add('sel');
+}
+
+function createBoard(){
+  var title=document.getElementById('nb-name').value.trim();
+  if(!title){toast('Board name is required','er');return}
+  var board={id:uid(),title:title,desc:document.getElementById('nb-desc').value.trim(),color:S.selColor,owner:S.currentUser.id,members:[S.currentUser.id],created:now()};
+  S.boards.push(board);
+  document.getElementById('nb-name').value='';
+  document.getElementById('nb-desc').value='';
+  save();closeModal('new-board-modal');
+  document.getElementById('boards-badge').textContent=S.boards.length;
+  toast('Board created! 🎉','ok');
+  openBoard(board.id);
+}
+
+function buildCatPicker(){
+  document.getElementById('cat-picker').innerHTML=CATS.map(function(c){
+    var isSel=S.selCat===c.id;
+    return '<div class="cat-choice'+(isSel?' sel '+c.c:'')+'" onclick="selectCat('+c.id+',this,\''+c.c+'\')">'
+      +'<div style="font-size:18px">'+c.e+'</div>'
+      +'<div style="margin-top:3px">'+c.n+'</div></div>';
+  }).join('');
+}
+
+function selectCat(id,el,cc){
+  S.selCat=id;
+  document.querySelectorAll('.cat-choice').forEach(function(c){
+    c.classList.remove('sel');
+    CATS.forEach(function(x){c.classList.remove(x.c)});
+  });
+  el.classList.add('sel',cc);
+}
+
+function addIdea(){
+  var title=document.getElementById('ai-title').value.trim();
+  var desc=document.getElementById('ai-desc').value.trim();
+  if(!title){toast('Idea title is required','er');return}
+  if(!desc){toast('Please add a description','er');return}
+  var idea={
+    id:uid(),boardId:S.currentBoard,title:title,desc:desc,cat:S.selCat,
+    votes:[],comments:[],author:S.currentUser.id,created:now(),
+    finalized:false,evolution:[{text:'Idea submitted',ts:now()}]
+  };
+  S.ideas.push(idea);
+  document.getElementById('ai-title').value='';
+  document.getElementById('ai-desc').value='';
+  save();closeModal('add-idea-modal');
+  renderBoardDetail();toast('Idea submitted! 💡','ok');
+}
+
+// ── EXPORT ──
+function exportBoard(){
+  var b=null;
+  for(var i=0;i<S.boards.length;i++){if(S.boards[i].id===S.currentBoard){b=S.boards[i];break}}
+  if(!b)return;
+  var ideas=S.ideas.filter(function(i){return i.boardId===b.id});
+  var md='# '+b.title+'\n'+b.desc+'\n\nExported: '+new Date().toLocaleDateString()+'\n\n'
+    +'## Summary\n- Total Ideas: '+ideas.length+'\n- Finalized: '+ideas.filter(function(i){return i.finalized}).length
+    +'\n- Total Votes: '+ideas.reduce(function(s,i){return s+i.votes.length},0)+'\n\n';
+  CATS.forEach(function(c){
+    var ci=ideas.filter(function(i){return i.cat===c.id});
+    if(!ci.length)return;
+    md+='## '+c.e+' '+c.n+'\n\n';
+    ci.sort(function(a,b){return b.votes.length-a.votes.length}).forEach(function(i){
+      var au=null;
+      for(var j=0;j<S.users.length;j++){if(S.users[j].id===i.author){au=S.users[j];break}}
+      md+='### '+i.title+(i.finalized?' ✓':'')+'\n';
+      md+='**Author:** '+(au?au.name:'?')+' | **Votes:** '+i.votes.length+'\n\n'+i.desc+'\n\n';
+    });
+  });
+  var blob=new Blob([md],{type:'text/markdown'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=b.title.replace(/\s+/g,'-')+'.md';
+  a.click();
+  toast('Exported as Markdown!','ok');
+}
+
+// ── TOAST ──
+function toast(msg,type){
+  var el=document.createElement('div');
+  el.className='toast '+(type||'ok');
+  el.textContent=msg;
+  document.body.appendChild(el);
+  setTimeout(function(){
+    el.style.opacity='0';
+    el.style.transition='opacity .3s';
+    setTimeout(function(){el.remove()},300);
+  },2500);
+}
+
+// ── INIT ──
+load();
+if(!S.users.length){seedData();save()}
+buildColorSwatches();
+
+// Auto-login if session exists
+if(S.currentUser){
+  var found=null;
+  for(var i=0;i<S.users.length;i++){if(S.users[i].id===S.currentUser.id){found=S.users[i];break}}
+  if(found){S.currentUser=found;loginUser(found)}
+  else{S.currentUser=null;save()}
+}
+</script>
+</body>
+</html>
